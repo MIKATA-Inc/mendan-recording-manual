@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Google Meet 録画 自動移動 導入マニュアル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F0F4F8;
+  --surface: #FFFFFF;
+  --primary: #1A56DB;
+  --primary-dark: #0F3A8A;
+  --primary-light: #EBF2FF;
+  --accent: #06B6D4;
+  --success: #059669;
+  --success-light: #ECFDF5;
+  --warning: #D97706;
+  --warning-light: #FFFBEB;
+  --danger: #DC2626;
+  --danger-light: #FEF2F2;
+  --text: #111827;
+  --text-muted: #6B7280;
+  --border: #E5E7EB;
+  --code-bg: #0F172A;
+  --sidebar-w: 268px;
+  --radius: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; font-size: 15px; }
+
+/* SIDEBAR */
+.sidebar { position:fixed; left:0; top:0; bottom:0; width:var(--sidebar-w); background:var(--primary-dark); color:#fff; overflow-y:auto; z-index:100; display:flex; flex-direction:column; }
+.sidebar-logo { padding:26px 20px 18px; border-bottom:1px solid rgba(255,255,255,0.1); }
+.logo-row { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.logo-icon { width:38px; height:38px; background:var(--accent); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.logo-text { font-size:13px; font-weight:700; color:rgba(255,255,255,0.9); line-height:1.35; }
+.version-badge { display:inline-block; background:rgba(6,182,212,0.2); border:1px solid rgba(6,182,212,0.4); color:#67e8f9; font-size:11px; font-weight:700; padding:2px 8px; border-radius:20px; letter-spacing:.06em; }
+.sidebar-nav { padding:14px 0; flex:1; }
+.nav-group-label { font-size:10px; font-weight:700; letter-spacing:.12em; color:rgba(255,255,255,0.3); padding:12px 20px 5px; text-transform:uppercase; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:9px 20px; color:rgba(255,255,255,0.6); cursor:pointer; transition:all .18s; font-size:13px; border-left:3px solid transparent; text-decoration:none; }
+.nav-item:hover { color:#fff; background:rgba(255,255,255,0.07); border-left-color:var(--accent); }
+.nav-item.active { color:#fff; background:rgba(255,255,255,0.11); border-left-color:var(--accent); font-weight:600; }
+.nav-num { width:22px; height:22px; border-radius:50%; background:rgba(255,255,255,0.12); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; }
+.nav-item.active .nav-num { background:var(--accent); }
+.progress-wrap { padding:14px 20px; border-top:1px solid rgba(255,255,255,0.1); }
+.progress-meta { font-size:11px; color:rgba(255,255,255,0.4); display:flex; justify-content:space-between; margin-bottom:7px; }
+.progress-track { height:4px; background:rgba(255,255,255,0.12); border-radius:2px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--accent),#38bdf8); border-radius:2px; width:0; transition:width .4s; }
+
+/* MAIN */
+.main { margin-left:var(--sidebar-w); min-height:100vh; }
+
+/* HERO */
+.hero { background:linear-gradient(135deg,#0c2461 0%,#1e3a8a 45%,#1d4ed8 100%); color:#fff; padding:60px 56px; position:relative; overflow:hidden; }
+.hero::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 85% 40%,rgba(6,182,212,0.18) 0%,transparent 55%); }
+.hero-pill { display:inline-flex; align-items:center; gap:6px; background:rgba(6,182,212,0.18); border:1px solid rgba(6,182,212,0.35); color:#67e8f9; padding:4px 14px; border-radius:20px; font-size:12px; font-weight:700; letter-spacing:.05em; margin-bottom:22px; }
+.hero h1 { font-size:36px; font-weight:900; line-height:1.2; margin-bottom:14px; position:relative; }
+.hero h1 em { color:#67e8f9; font-style:normal; }
+.hero-sub { font-size:15px; color:rgba(255,255,255,0.75); max-width:560px; margin-bottom:32px; position:relative; line-height:1.8; }
+.hero-sub strong { color:#fff; }
+.hero-tags { display:flex; gap:12px; flex-wrap:wrap; position:relative; }
+.hero-tag { display:flex; flex-direction:column; gap:2px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); padding:8px 16px; border-radius:8px; }
+.ht-label { color:rgba(255,255,255,0.45); font-size:11px; }
+.ht-value { color:#fff; font-weight:700; font-size:13px; }
+.ht-value.accent { color:#67e8f9; }
+
+/* CONTENT */
+.content { padding:48px 56px; max-width:880px; }
+.section { margin-bottom:64px; animation:fadeUp .45s ease both; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:none} }
+.section:nth-child(1){animation-delay:.05s}.section:nth-child(2){animation-delay:.1s}
+.section:nth-child(3){animation-delay:.15s}.section:nth-child(4){animation-delay:.2s}
+.section:nth-child(5){animation-delay:.25s}.section:nth-child(6){animation-delay:.3s}
+
+.sec-header { display:flex; align-items:center; gap:14px; margin-bottom:26px; }
+.sec-num { width:40px; height:40px; border-radius:10px; background:var(--primary); color:#fff; font-size:16px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.sec-title { font-size:22px; font-weight:800; color:var(--primary-dark); }
+.sec-sub { font-size:13px; color:var(--text-muted); margin-top:2px; }
+
+/* CALLOUT */
+.callout { border-radius:10px; padding:15px 18px; margin:18px 0; display:flex; gap:12px; align-items:flex-start; font-size:14px; line-height:1.7; }
+.callout-icon { font-size:20px; flex-shrink:0; margin-top:1px; }
+.callout strong { display:block; margin-bottom:3px; font-size:13.5px; }
+.callout.info    { background:var(--primary-light); border:1px solid #BFDBFE; }
+.callout.success { background:var(--success-light); border:1px solid #A7F3D0; }
+.callout.warning { background:var(--warning-light); border:1px solid #FDE68A; }
+.callout.danger  { background:var(--danger-light); border:1px solid #FECACA; }
+
+/* HIGHLIGHT BOX */
+.highlight-box { background:linear-gradient(135deg,#f0fdf4,#ecfeff); border:2px solid #A7F3D0; border-radius:var(--radius); padding:22px 24px; margin:20px 0; display:flex; gap:16px; align-items:flex-start; }
+.hb-icon { font-size:32px; flex-shrink:0; }
+.hb-title { font-size:16px; font-weight:800; color:var(--success); margin-bottom:6px; }
+.hb-body { font-size:14px; color:#374151; line-height:1.75; }
+
+/* FLOW */
+.flow-diagram { display:flex; align-items:center; margin:24px 0; overflow-x:auto; padding-bottom:4px; }
+.flow-node { display:flex; flex-direction:column; align-items:center; gap:8px; min-width:110px; flex:1; }
+.flow-circle { width:62px; height:62px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:26px; flex-shrink:0; position:relative; }
+.flow-circle.blue   { background:#EBF2FF; border:2px solid #BFDBFE; }
+.flow-circle.green  { background:#ECFDF5; border:2px solid #A7F3D0; }
+.flow-circle.cyan   { background:#ECFEFF; border:2px solid #A5F3FC; }
+.flow-circle.yellow { background:#FFFBEB; border:2px solid #FDE68A; }
+.pulse { position:absolute; inset:-5px; border-radius:20px; border:2px solid var(--accent); opacity:0; animation:pulse 2.2s ease-in-out 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:0;transform:scale(1)} 50%{opacity:.5;transform:scale(1.07)} }
+.flow-label { font-size:12px; color:var(--text-muted); text-align:center; font-weight:500; line-height:1.35; }
+.flow-label strong { color:var(--text); display:block; }
+.flow-arrow { font-size:24px; color:#CBD5E1; flex:0; padding:0 4px; margin-top:-20px; }
+
+/* FILE EXAMPLE BOX */
+.file-example { background:var(--code-bg); border-radius:10px; padding:18px 22px; margin:16px 0; display:flex; align-items:center; gap:14px; }
+.file-icon { font-size:28px; flex-shrink:0; }
+.file-info { flex:1; }
+.file-name { font-family:'JetBrains Mono',monospace; font-size:14px; color:#86EFAC; font-weight:600; }
+.file-desc { font-size:13px; color:rgba(255,255,255,0.5); margin-top:4px; }
+.file-arrow { font-size:20px; color:rgba(255,255,255,0.2); flex-shrink:0; }
+.file-dest { font-size:13px; color:#67e8f9; font-weight:600; flex-shrink:0; }
+
+/* STEPS */
+.steps { display:flex; flex-direction:column; gap:16px; position:relative; }
+.steps::before { content:''; position:absolute; left:20px; top:44px; bottom:44px; width:2px; background:linear-gradient(to bottom,var(--primary),var(--accent)); opacity:.18; }
+.step { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:22px 22px 22px 70px; position:relative; transition:box-shadow .2s,transform .2s; }
+.step:hover { box-shadow:0 4px 20px rgba(26,86,219,0.1); transform:translateX(3px); }
+.step-badge { position:absolute; left:19px; top:22px; width:34px; height:34px; border-radius:50%; background:var(--primary); color:#fff; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+.step-title { font-size:15px; font-weight:700; color:var(--primary-dark); margin-bottom:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.step-desc { font-size:14px; color:var(--text-muted); line-height:1.75; }
+.step-url { display:inline-flex; align-items:center; gap:6px; background:var(--primary-light); color:var(--primary); padding:6px 14px; border-radius:8px; font-size:13px; font-weight:600; margin-top:10px; font-family:'JetBrains Mono',monospace; text-decoration:none; }
+.step-url:hover { background:#d1e6ff; }
+.checks { margin-top:14px; display:flex; flex-direction:column; gap:7px; }
+.chk { display:flex; align-items:flex-start; gap:10px; background:var(--bg); padding:10px 14px; border-radius:8px; font-size:14px; }
+.chk input[type="checkbox"] { width:17px; height:17px; cursor:pointer; flex-shrink:0; margin-top:2px; accent-color:var(--primary); }
+.chk label { cursor:pointer; line-height:1.5; }
+
+/* INLINE ELEMENTS */
+kbd { background:#f3f4f6; border:1px solid var(--border); padding:1px 7px; border-radius:4px; font-size:12px; font-family:monospace; white-space:nowrap; }
+code { font-family:'JetBrains Mono',monospace; background:rgba(0,0,0,0.06); padding:1px 6px; border-radius:4px; font-size:12.5px; }
+
+/* TAG */
+.tag { display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; vertical-align:middle; }
+.tag.nowork { background:#ECFDF5; color:var(--success); border:1px solid #A7F3D0; }
+
+/* TABLE */
+.tbl { width:100%; border-collapse:collapse; border-radius:var(--radius); overflow:hidden; margin:14px 0; box-shadow:0 1px 3px rgba(0,0,0,.06); font-size:14px; }
+.tbl th { background:var(--primary); color:#fff; text-align:left; padding:11px 15px; font-size:13px; font-weight:600; }
+.tbl td { padding:11px 15px; border-bottom:1px solid var(--border); background:#fff; vertical-align:top; line-height:1.65; }
+.tbl tr:last-child td { border-bottom:none; }
+.tbl tr:nth-child(even) td { background:#F8FAFF; }
+
+/* FAQ */
+.faq-item { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:10px; overflow:hidden; }
+.faq-q { padding:15px 20px; font-weight:600; font-size:14px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none; transition:background .15s; gap:12px; }
+.faq-q:hover { background:var(--bg); }
+.faq-q .arrow { transition:transform .25s; color:var(--text-muted); font-size:13px; flex-shrink:0; }
+.faq-item.open .faq-q .arrow { transform:rotate(180deg); }
+.faq-a { padding:0 20px; font-size:14px; color:var(--text-muted); line-height:1.7; max-height:0; overflow:hidden; transition:max-height .3s ease,padding .3s; }
+.faq-item.open .faq-a { max-height:400px; padding:0 20px 16px; }
+
+/* TROUBLE */
+.trouble { display:flex; flex-direction:column; gap:12px; }
+.tc { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.tc-head { display:flex; align-items:center; gap:10px; padding:14px 18px; background:#FAFBFF; border-bottom:1px solid var(--border); }
+.tc-problem { font-size:14px; font-weight:700; color:var(--danger); }
+.tc-body { padding:14px 18px; font-size:14px; color:var(--text-muted); line-height:1.7; }
+.tc-body ol { padding-left:20px; }
+.tc-body li { margin-bottom:5px; }
+
+/* LOG TABLE */
+.log-table { width:100%; border-collapse:collapse; border-radius:var(--radius); overflow:hidden; font-size:13.5px; box-shadow:0 1px 3px rgba(0,0,0,.06); margin:12px 0; }
+.log-table th { background:var(--code-bg); color:#e2e8f0; padding:10px 14px; text-align:left; font-size:12px; font-family:'JetBrains Mono',monospace; font-weight:600; }
+.log-table td { padding:10px 14px; border-bottom:1px solid var(--border); background:#fff; vertical-align:top; }
+.log-table td:first-child { font-family:'JetBrains Mono',monospace; font-size:12.5px; white-space:nowrap; }
+.log-table tr:last-child td { border-bottom:none; }
+.log-ok  { color:var(--success); font-weight:700; }
+.log-ski { color:var(--warning); font-weight:700; }
+.log-err { color:var(--danger);  font-weight:700; }
+
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-thumb { background:#CBD5E1; border-radius:3px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-row">
+      <div class="logo-icon">📹</div>
+      <div class="logo-text">Meet 録画<br>自動移動マニュアル</div>
+    </div>
+    <span class="version-badge">v2.1 — 汎用版</span>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-group-label">はじめに</div>
+    <a class="nav-item active" href="#overview"><span class="nav-num">1</span>概要・仕組み</a>
+    <a class="nav-item" href="#prepare"><span class="nav-num">2</span>事前準備</a>
+    <div class="nav-group-label">セットアップ</div>
+    <a class="nav-item" href="#setup"><span class="nav-num">3</span>セットアップ手順</a>
+    <div class="nav-group-label">運用・サポート</div>
+    <a class="nav-item" href="#daily"><span class="nav-num">4</span>日常の使い方</a>
+    <a class="nav-item" href="#faq"><span class="nav-num">5</span>よくある質問</a>
+    <a class="nav-item" href="#trouble"><span class="nav-num">6</span>トラブル対処法</a>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-meta"><span>セットアップ進捗</span><span id="pct">0%</span></div>
+    <div class="progress-track"><div class="progress-fill" id="pfill"></div></div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-pill">📋 社内向け導入マニュアル</div>
+    <h1>Meet 録画を<br><em>保存された瞬間</em>に<br>共有ドライブへ自動移動</h1>
+    <p class="hero-sub">
+      録画がマイドライブに保存されたことを<strong>自動で検知</strong>し、即座に共有ドライブへ移動します。<br>
+      <strong>コードの編集は一切不要。</strong>配布されたスクリプトを貼り付けるだけで完了します。
+    </p>
+    <div class="hero-tags">
+      <div class="hero-tag"><span class="ht-label">所要時間</span><span class="ht-value">約10分</span></div>
+      <div class="hero-tag"><span class="ht-label">難易度</span><span class="ht-value">★☆☆ 初心者向け</span></div>
+      <div class="hero-tag"><span class="ht-label">コード編集</span><span class="ht-value accent">⚡ 一切不要</span></div>
+      <div class="hero-tag"><span class="ht-label">動作タイミング</span><span class="ht-value accent">録画保存を即時検知</span></div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- 1. 概要 -->
+    <div class="section" id="overview">
+      <div class="sec-header">
+        <div class="sec-num">1</div>
+        <div>
+          <div class="sec-title">概要・仕組み</div>
+          <div class="sec-sub">何が起きるのかを理解しましょう</div>
+        </div>
+      </div>
+
+      <p style="margin-bottom:18px; line-height:1.8;">Google Meet で録画すると、会議終了後に録画ファイルが<strong>自分のマイドライブ</strong>に保存されます。このスクリプトはその保存を即座に検知して、<strong>会社の共有ドライブ（指定フォルダ）</strong>へ自動で移動します。</p>
+
+      <div class="highlight-box">
+        <div class="hb-icon">✅</div>
+        <div>
+          <div class="hb-title">コードの編集は一切不要です</div>
+          <div class="hb-body">
+            IT管理者が<strong>あなた専用のスクリプトファイル</strong>を用意しています。<br>
+            名前・移動先フォルダはすでに設定済みです。配布されたファイルをそのままコピーして貼り付けるだけでセットアップ完了です。
+          </div>
+        </div>
+      </div>
+
+      <p style="margin:24px 0 14px; font-weight:700; font-size:15px;">処理の流れ</p>
+      <div class="flow-diagram">
+        <div class="flow-node">
+          <div class="flow-circle blue">🎥</div>
+          <div class="flow-label">Meet で<br>会議を録画</div>
+        </div>
+        <div class="flow-arrow">›</div>
+        <div class="flow-node">
+          <div class="flow-circle yellow">📁</div>
+          <div class="flow-label">マイドライブに<br>自動保存される</div>
+        </div>
+        <div class="flow-arrow">›</div>
+        <div class="flow-node">
+          <div class="flow-circle cyan">
+            <span>👁️</span>
+            <div class="pulse"></div>
+          </div>
+          <div class="flow-label"><strong>即時検知</strong><br>スクリプトが起動</div>
+        </div>
+        <div class="flow-arrow">›</div>
+        <div class="flow-node">
+          <div class="flow-circle green">✅</div>
+          <div class="flow-label">共有ドライブへ<br>自動移動完了</div>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ️</span>
+        <div><strong>セットアップは一度だけ</strong>初回の設定（約10分）が完了すれば、以降は何も操作不要です。会議が終わるたびに自動で移動されます。</div>
+      </div>
+    </div>
+
+    <!-- 2. 事前準備 -->
+    <div class="section" id="prepare">
+      <div class="sec-header">
+        <div class="sec-num">2</div>
+        <div>
+          <div class="sec-title">事前準備</div>
+          <div class="sec-sub">セットアップ前に手元に揃えるもの</div>
+        </div>
+      </div>
+
+      <table class="tbl">
+        <thead><tr><th>準備するもの</th><th>内容・確認方法</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>📄 スクリプトファイル</td>
+            <td>IT管理者から配布された<strong>自分の名前のファイル</strong>（例：<code>Meet録画自動移動_○○.gs</code>）を受け取っていることを確認してください</td>
+          </tr>
+          <tr>
+            <td>🔑 Googleアカウント</td>
+            <td>会社の Google Workspace アカウントでログインしていること（個人アカウントでは動作しません）</td>
+          </tr>
+          <tr>
+            <td>🌐 ブラウザ</td>
+            <td>Google Chrome の使用を推奨します</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout warning">
+        <span class="callout-icon">⚠️</span>
+        <div><strong>スクリプトファイルについて</strong>IT管理者から「自分の名前のファイル（.gs）」が配布されます。必ず<strong>自分の名前のファイルのみ</strong>を使用してください。他の人のファイルを使うと、録画が別の人のフォルダに移動されてしまいます。</div>
+      </div>
+
+      <p style="margin-top:20px; margin-bottom:10px; font-weight:600; font-size:14px;">配布ファイルの例</p>
+      <div class="file-example">
+        <div class="file-icon">📄</div>
+        <div class="file-info">
+          <div class="file-name">Meet録画自動移動_○○.gs</div>
+          <div class="file-desc">○○ の部分が自分の名前になっています。中身の編集は不要です。</div>
+        </div>
+        <div class="file-arrow">→</div>
+        <div class="file-dest">設定済み ✅</div>
+      </div>
+    </div>
+
+    <!-- 3. セットアップ -->
+    <div class="section" id="setup">
+      <div class="sec-header">
+        <div class="sec-num">3</div>
+        <div>
+          <div class="sec-title">セットアップ手順</div>
+          <div class="sec-sub">全5ステップ・約10分で完了します</div>
+        </div>
+      </div>
+
+      <div class="steps">
+
+        <!-- STEP 1 -->
+        <div class="step">
+          <div class="step-badge">1</div>
+          <div class="step-title">Google Apps Script を開く</div>
+          <div class="step-desc">ブラウザで以下のURLにアクセスします。<strong>会社の Googleアカウント</strong>でログインしていることを確認してください。</div>
+          <a class="step-url" href="https://script.google.com" target="_blank">🔗 script.google.com</a>
+          <div class="checks">
+            <div class="chk"><input type="checkbox" id="c1" onchange="updateProgress()"><label for="c1">Google Apps Script のトップ画面が表示された</label></div>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="step">
+          <div class="step-badge">2</div>
+          <div class="step-title">新しいプロジェクトを作成する</div>
+          <div class="step-desc">
+            ① 左上の「<strong>新しいプロジェクト</strong>」をクリックします<br>
+            ② 画面上部の「無題のプロジェクト」をクリックして、わかりやすい名前を入力します<br>
+            　　例：<code>Meet録画自動移動</code><br>
+            ③「OK」をクリックして確定します
+          </div>
+          <div class="checks">
+            <div class="chk"><input type="checkbox" id="c2" onchange="updateProgress()"><label for="c2">プロジェクト名が画面上部に表示されている</label></div>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="step">
+          <div class="step-badge">3</div>
+          <div class="step-title">配布されたスクリプトを貼り付ける <span class="tag nowork">編集不要</span></div>
+          <div class="step-desc" style="margin-bottom:14px;">
+            ① エディタ内のコードをすべて削除します<br>
+            　　<kbd>Ctrl+A</kbd>（Mac: <kbd>Command+A</kbd>）で全選択 →  <kbd>Delete</kbd> で削除<br><br>
+            ② IT管理者から配布された<strong>自分の名前のスクリプトファイル</strong>をメモ帳などで開き、内容をすべてコピーします<br>
+            　　<kbd>Ctrl+A</kbd> で全選択 → <kbd>Ctrl+C</kbd> でコピー<br><br>
+            ③ Apps Script のエディタに貼り付けます<br>
+            　　<kbd>Ctrl+V</kbd>（Mac: <kbd>Command+V</kbd>）で貼り付け
+          </div>
+          <div class="callout info" style="margin:0;">
+            <span class="callout-icon">💡</span>
+            <div>ファイルの中身は<strong>変更しないでください。</strong>名前・移動先フォルダはIT管理者が設定済みです。</div>
+          </div>
+          <div class="checks">
+            <div class="chk"><input type="checkbox" id="c3" onchange="updateProgress()"><label for="c3">スクリプトが貼り付けられた（エディタがコードで埋まっている）</label></div>
+          </div>
+        </div>
+
+        <!-- STEP 4 -->
+        <div class="step">
+          <div class="step-badge">4</div>
+          <div class="step-title">保存してトリガーをセットアップする</div>
+          <div class="step-desc" style="margin-bottom:12px;">
+            ① <kbd>Ctrl+S</kbd>（Mac: <kbd>Command+S</kbd>）を押して保存します<br><br>
+            ② 画面上部のプルダウンメニューで「<strong>setupTrigger</strong>」を選択します<br><br>
+            ③ ▶（実行）ボタンをクリックします<br><br>
+            ④「<strong>承認が必要</strong>」というポップアップが表示されたら「<strong>権限を確認</strong>」をクリックします<br><br>
+            ⑤ 会社のGoogleアカウントを選択します<br><br>
+            ⑥「<strong>このアプリはGoogleで確認されていません</strong>」という画面が表示されたら<br>
+            　　「<strong>詳細</strong>」をクリック → 「<strong>〜に移動（安全でないページ）</strong>」をクリックします<br><br>
+            ⑦「<strong>許可</strong>」をクリックします
+          </div>
+          <div class="callout warning" style="margin:0 0 12px;">
+            <span class="callout-icon">⚠️</span>
+            <div>「確認されていません」は自分のスクリプトであるために表示される警告です。<strong>「許可」を押して問題ありません。</strong></div>
+          </div>
+          <div class="checks">
+            <div class="chk"><input type="checkbox" id="c4a" onchange="updateProgress()"><label for="c4a">「プロジェクトを保存しました」と表示された</label></div>
+            <div class="chk"><input type="checkbox" id="c4b" onchange="updateProgress()"><label for="c4b">実行ログ（画面下部）に「✅ セットアップ完了！」と表示された</label></div>
+          </div>
+        </div>
+
+        <!-- STEP 5 -->
+        <div class="step">
+          <div class="step-badge">5</div>
+          <div class="step-title">動作確認（過去の録画を一括移行）</div>
+          <div class="step-desc" style="margin-bottom:12px;">
+            マイドライブに残っている過去の録画ファイルを今すぐ共有ドライブへ移動します。<br><br>
+            ① プルダウンで「<strong>moveExistingRecordings</strong>」を選択します<br>
+            ② ▶（実行）ボタンをクリックします<br>
+            ③ 画面下部の実行ログを確認します
+          </div>
+          <table class="log-table">
+            <thead><tr><th>ログメッセージ</th><th>意味</th></tr></thead>
+            <tbody>
+              <tr><td><span class="log-ok">✅ ファイル名</span></td><td>共有ドライブへの移動が完了しました（正常）</td></tr>
+              <tr><td><span class="log-ski">⏭ 移動済みのためスキップ</span></td><td>すでに移動済みのファイルです（正常）</td></tr>
+              <tr><td>完了 — 移動: X 件 / スキップ: X 件</td><td>処理完了のまとめです（正常）</td></tr>
+              <tr><td><span class="log-err">❌ フォルダIDを確認してください</span></td><td>IT管理者へ連絡してください</td></tr>
+            </tbody>
+          </table>
+          <div class="checks">
+            <div class="chk"><input type="checkbox" id="c5" onchange="updateProgress()"><label for="c5">エラーなく処理が完了した</label></div>
+          </div>
+        </div>
+
+      </div><!-- /steps -->
+
+      <div class="callout success" style="margin-top:28px;">
+        <span class="callout-icon">🎉</span>
+        <div><strong>セットアップ完了！</strong>以降、Meet録画がマイドライブに保存された瞬間に、自動で共有ドライブへ移動されます。毎回の操作は一切不要です。</div>
+      </div>
+    </div>
+
+    <!-- 4. 日常の使い方 -->
+    <div class="section" id="daily">
+      <div class="sec-header">
+        <div class="sec-num">4</div>
+        <div>
+          <div class="sec-title">日常の使い方</div>
+          <div class="sec-sub">セットアップ後は何も操作不要です</div>
+        </div>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-icon">🎉</span>
+        <div><strong>普段通りに会議を録画するだけでOKです。</strong>録画終了後、数分以内に共有ドライブへ自動移動されます。</div>
+      </div>
+
+      <table class="tbl" style="margin-top:20px;">
+        <thead><tr><th>状況</th><th>操作</th></tr></thead>
+        <tbody>
+          <tr><td>⚡ 通常の会議を録画した</td><td>何もしなくてよい。保存後に自動で移動される</td></tr>
+          <tr><td>🔍 移動されたか確認したい</td><td>共有ドライブの自分のフォルダを開いて確認する</td></tr>
+          <tr><td>🔄 今すぐ移動させたい</td><td><a href="https://script.google.com" target="_blank" style="color:var(--primary);">script.google.com</a> でプロジェクトを開き、<code>moveExistingRecordings</code> を手動実行する</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout info" style="margin-top:4px;">
+        <span class="callout-icon">ℹ️</span>
+        <div>録画ファイルはGoogleのエンコード処理完了後に保存されるため、会議終了から移動完了まで<strong>数分〜10分程度</strong>かかる場合があります。すぐに見えなくても問題ありません。</div>
+      </div>
+    </div>
+
+    <!-- 5. FAQ -->
+    <div class="section" id="faq">
+      <div class="sec-header">
+        <div class="sec-num">5</div>
+        <div>
+          <div class="sec-title">よくある質問</div>
+          <div class="sec-sub">クリックして回答を確認できます</div>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">録画がマイドライブから消えました。大丈夫ですか？<span class="arrow">▾</span></div>
+        <div class="faq-a">正常な動作です。スクリプトが共有ドライブの指定フォルダへ移動しました。共有ドライブを確認してください。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">移動まで何分くらいかかりますか？<span class="arrow">▾</span></div>
+        <div class="faq-a">GoogleのMeet録画エンコードが完了してからスクリプトが起動するため、会議終了から5〜10分程度かかることがあります。しばらく経ってから共有ドライブを確認してください。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">過去の録画も移動されますか？<span class="arrow">▾</span></div>
+        <div class="faq-a">セットアップ時のステップ5「moveExistingRecordings」を実行すれば、マイドライブにある過去の録画もまとめて共有ドライブへ移動されます。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">スクリプトを止めたい場合はどうすればよいですか？<span class="arrow">▾</span></div>
+        <div class="faq-a">script.google.com を開き、左メニューの「トリガー」から「onDriveChange」のトリガーを削除してください。退職の際はIT管理者へご連絡ください。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Meet以外の動画ファイルも移動されますか？<span class="arrow">▾</span></div>
+        <div class="faq-a">移動されません。ファイル名に「Meet」または「会議の録画」を含むmp4ファイルのみが対象です。それ以外の動画ファイルには影響しません。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">新しくメンバーが加わった場合はどうすればよいですか？<span class="arrow">▾</span></div>
+        <div class="faq-a">IT管理者が新しいメンバー用のスクリプトファイルを作成します。配布されたファイルを使って、このマニュアルのセットアップ手順（セクション3）をそのまま実施してください。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">スクリプトファイルを誤って削除してしまいました。<span class="arrow">▾</span></div>
+        <div class="faq-a">IT管理者へ連絡して、スクリプトファイルを再配布してもらってください。その後、セットアップ手順（セクション3）をはじめからやり直してください。</div>
+      </div>
+    </div>
+
+    <!-- 6. トラブル対処法 -->
+    <div class="section" id="trouble">
+      <div class="sec-header">
+        <div class="sec-num">6</div>
+        <div>
+          <div class="sec-title">トラブル対処法</div>
+          <div class="sec-sub">エラーが出たときはここを確認してください</div>
+        </div>
+      </div>
+
+      <div class="trouble">
+        <div class="tc">
+          <div class="tc-head"><span style="font-size:18px;">❌</span><span class="tc-problem">「フォルダIDを確認してください」と表示される</span></div>
+          <div class="tc-body">IT管理者へ連絡してください。スクリプトファイルの設定に問題がある可能性があります。</div>
+        </div>
+        <div class="tc">
+          <div class="tc-head"><span style="font-size:18px;">🔒</span><span class="tc-problem">権限エラー・「アクセス拒否」が表示される</span></div>
+          <div class="tc-body">
+            <ol>
+              <li>会社のGoogleアカウントでログインしているか確認する</li>
+              <li>IT管理者に共有ドライブフォルダへの書き込み権限を確認してもらう</li>
+              <li><code>setupTrigger</code> を再実行して権限を再取得する</li>
+            </ol>
+          </div>
+        </div>
+        <div class="tc">
+          <div class="tc-head"><span style="font-size:18px;">⏳</span><span class="tc-problem">15分以上経っても録画が移動されない</span></div>
+          <div class="tc-body">
+            <ol>
+              <li>script.google.com → 左メニューの「トリガー」を開き、<strong>onDriveChange</strong> のトリガーが登録されているか確認する</li>
+              <li>登録されていない場合は <code>setupTrigger</code> を再実行する</li>
+              <li>マイドライブに録画ファイルが存在するか確認する</li>
+              <li>それでも解決しない場合は <code>moveExistingRecordings</code> を手動実行する</li>
+            </ol>
+          </div>
+        </div>
+        <div class="tc">
+          <div class="tc-head"><span style="font-size:18px;">📋</span><span class="tc-problem">「setupTrigger が見つからない」など関数が選べない</span></div>
+          <div class="tc-body">スクリプトが正しく貼り付けられていない可能性があります。ステップ3からやり直してください。貼り付け後に保存（<kbd>Ctrl+S</kbd>）を忘れずに行ってください。</div>
+        </div>
+      </div>
+
+      <div class="callout warning" style="margin-top:24px;">
+        <span class="callout-icon">📞</span>
+        <div>
+          <strong>上記で解決しない場合はIT管理部門へ</strong><br>
+          内線：（管理者が記入）　／　メール：（管理者が記入）
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+function toggleFaq(el) {
+  el.parentElement.classList.toggle('open');
+}
+
+window.addEventListener('scroll', () => {
+  const ids = ['overview','prepare','setup','daily','faq','trouble'];
+  let cur = ids[0];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && window.scrollY >= el.offsetTop - 130) cur = id;
+  });
+  document.querySelectorAll('.nav-item').forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+  });
+});
+
+const CHECKS = ['c1','c2','c3','c4a','c4b','c5'];
+function updateProgress() {
+  const done = CHECKS.filter(id => {
+    const el = document.getElementById(id);
+    return el && el.checked;
+  }).length;
+  const pct = Math.round(done / CHECKS.length * 100);
+  document.getElementById('pfill').style.width = pct + '%';
+  document.getElementById('pct').textContent = pct + '%';
+}
+</script>
+</body>
+</html>
